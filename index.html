@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>IB Integration Study App</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<style>
+  :root {
+    --bg: #f8f6f2;
+    --card: #ffffff;
+    --primary: #4a7c6f;
+    --primary-light: #e8f0ed;
+    --accent: #d4956a;
+    --text: #2d2d2d;
+    --text-light: #6b6b6b;
+    --correct: #3a8a5c;
+    --incorrect: #c0392b;
+    --border: #e0dcd6;
+    --shadow: 0 2px 12px rgba(0,0,0,0.08);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+
+  /* Header */
+  .header {
+    background: var(--primary);
+    color: white;
+    padding: 16px 20px 12px;
+    text-align: center;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  }
+  .header h1 { font-size: 18px; font-weight: 700; letter-spacing: 0.3px; }
+  .header p { font-size: 12px; opacity: 0.85; margin-top: 2px; }
+
+  /* Navigation */
+  .nav {
+    display: flex;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 56px;
+    z-index: 99;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  }
+  .nav button {
+    flex: 1;
+    padding: 12px 8px;
+    border: none;
+    background: transparent;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-light);
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    transition: all 0.2s;
+  }
+  .nav button.active {
+    color: var(--primary);
+    border-bottom-color: var(--primary);
+    background: var(--primary-light);
+  }
+
+  /* Sections */
+  .section { display: none; padding: 16px; padding-bottom: 100px; }
+  .section.active { display: block; }
+
+  /* Cards */
+  .card {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+  }
+
+  /* Flashcards */
+  .flashcard-container { perspective: 1000px; margin-bottom: 16px; }
+  .flashcard {
+    width: 100%;
+    min-height: 220px;
+    position: relative;
+    cursor: pointer;
+    transform-style: preserve-3d;
+    transition: transform 0.5s;
+  }
+  .flashcard.flipped { transform: rotateY(180deg); }
+  .flashcard-face {
+    position: absolute;
+    width: 100%;
+    min-height: 220px;
+    backface-visibility: hidden;
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    text-align: center;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+  }
+  .flashcard-front {
+    background: linear-gradient(135deg, var(--primary), #5a9485);
+    color: white;
+  }
+  .flashcard-front .topic-badge {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    background: rgba(255,255,255,0.2);
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .flashcard-front h3 { font-size: 17px; line-height: 1.5; }
+  .flashcard-back {
+    background: var(--card);
+    transform: rotateY(180deg);
+  }
+  .flashcard-back .math-display { font-size: 20px; margin: 8px 0; }
+  .flashcard-back p { font-size: 14px; color: var(--text-light); margin-top: 10px; line-height: 1.5; }
+
+  .flashcard-controls {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    align-items: center;
+    margin-top: 12px;
+  }
+  .flashcard-controls button {
+    padding: 10px 24px;
+    border-radius: 10px;
+    border: none;
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-prev, .btn-next {
+    background: var(--primary);
+    color: white;
+  }
+  .btn-prev:active, .btn-next:active { transform: scale(0.95); }
+  .flashcard-counter {
+    font-size: 14px;
+    color: var(--text-light);
+    font-weight: 600;
+    min-width: 50px;
+    text-align: center;
+  }
+  .tap-hint {
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-light);
+    margin-top: 8px;
+  }
+
+  /* Quiz */
+  .quiz-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+  .quiz-header h2 { font-size: 18px; }
+  .marks-badge {
+    background: var(--accent);
+    color: white;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .question-text { font-size: 15px; line-height: 1.6; margin-bottom: 16px; }
+  .question-text .katex { font-size: 1.1em; }
+
+  .answer-input {
+    width: 100%;
+    padding: 14px 16px;
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    font-size: 16px;
+    font-family: inherit;
+    background: var(--bg);
+    transition: border-color 0.2s;
+  }
+  .answer-input:focus { outline: none; border-color: var(--primary); }
+
+  .quiz-btn {
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 12px;
+    transition: all 0.15s;
+  }
+  .quiz-btn:active { transform: scale(0.98); }
+  .btn-check { background: var(--primary); color: white; }
+  .btn-show { background: var(--accent); color: white; }
+  .btn-next-q { background: var(--primary); color: white; }
+
+  .solution-box {
+    background: var(--primary-light);
+    border-radius: 10px;
+    padding: 16px;
+    margin-top: 14px;
+    border-left: 4px solid var(--primary);
+    display: none;
+  }
+  .solution-box.visible { display: block; }
+  .solution-box h4 { font-size: 14px; color: var(--primary); margin-bottom: 8px; font-weight: 700; }
+  .solution-box .step { font-size: 14px; line-height: 1.7; margin-bottom: 6px; color: var(--text); }
+  .solution-box .step .katex { font-size: 1em; }
+  .solution-box .final-answer {
+    background: white;
+    padding: 10px 14px;
+    border-radius: 8px;
+    margin-top: 10px;
+    font-weight: 600;
+    text-align: center;
+    font-size: 16px;
+  }
+
+  .result-banner {
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-weight: 700;
+    text-align: center;
+    margin-top: 12px;
+    font-size: 14px;
+    display: none;
+  }
+  .result-banner.visible { display: block; }
+  .result-banner.correct { background: #e8f5e9; color: var(--correct); }
+  .result-banner.incorrect { background: #fde8e8; color: var(--incorrect); }
+
+  .score-bar {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 16px 20px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .score-bar .score { font-size: 22px; font-weight: 800; color: var(--primary); }
+  .score-bar .label { font-size: 13px; color: var(--text-light); }
+
+  .topic-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+  .topic-filter button {
+    padding: 6px 12px;
+    border-radius: 20px;
+    border: 2px solid var(--border);
+    background: var(--card);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-light);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .topic-filter button.active {
+    background: var(--primary);
+    color: white;
+    border-color: var(--primary);
+  }
+
+  /* Formula Reference */
+  .formula-section { margin-bottom: 20px; }
+  .formula-section h3 {
+    font-size: 15px;
+    color: var(--primary);
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 2px solid var(--primary-light);
+  }
+  .formula-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .formula-row:last-child { border-bottom: none; }
+  .formula-label { font-size: 13px; color: var(--text-light); flex: 1; }
+  .formula-math { font-size: 15px; text-align: right; }
+
+  .tip-box {
+    background: #fff8e1;
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-top: 12px;
+    border-left: 4px solid var(--accent);
+    font-size: 13px;
+    line-height: 1.5;
+    color: #5d4e37;
+  }
+  .tip-box strong { color: var(--accent); }
+
+  /* Progress dots */
+  .progress-dots {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin: 16px 0 8px;
+    flex-wrap: wrap;
+  }
+  .progress-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--border);
+    transition: all 0.2s;
+  }
+  .progress-dot.current { background: var(--primary); transform: scale(1.3); }
+  .progress-dot.correct { background: var(--correct); }
+  .progress-dot.incorrect { background: var(--incorrect); }
+  .progress-dot.skipped { background: var(--accent); }
+
+  /* Utility */
+  .katex-display { margin: 0 !important; }
+  .text-center { text-align: center; }
+  .mt-8 { margin-top: 8px; }
+  .mt-16 { margin-top: 16px; }
+  .mb-8 { margin-bottom: 8px; }
+
+  /* Mode selector for quiz */
+  .mode-selector {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .mode-selector button {
+    flex: 1;
+    padding: 10px;
+    border-radius: 10px;
+    border: 2px solid var(--border);
+    background: var(--card);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .mode-selector button.active {
+    border-color: var(--primary);
+    background: var(--primary-light);
+    color: var(--primary);
+  }
+
+  /* Shuffle button */
+  .shuffle-btn {
+    background: none;
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 13px;
+    cursor: pointer;
+    color: var(--text-light);
+    font-weight: 600;
+  }
+  .shuffle-btn:active { background: var(--primary-light); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>IB AA Integration Review</h1>
+  <p>Test: Thursday 4/16</p>
+</div>
+
+<div class="nav">
+  <button class="active" onclick="switchTab('flashcards')">Flashcards</button>
+  <button onclick="switchTab('quiz')">Practice Quiz</button>
+  <button onclick="switchTab('formulas')">Formulas</button>
+</div>
+
+<!-- FLASHCARDS TAB -->
+<div id="flashcards" class="section active">
+  <div class="flashcard-container">
+    <div class="flashcard" id="flashcard" onclick="flipCard()">
+      <div class="flashcard-face flashcard-front" id="fc-front">
+        <div class="topic-badge" id="fc-topic"></div>
+        <h3 id="fc-question"></h3>
+      </div>
+      <div class="flashcard-face flashcard-back" id="fc-back">
+      </div>
+    </div>
+  </div>
+  <p class="tap-hint">Tap the card to flip</p>
+  <div class="flashcard-controls">
+    <button class="btn-prev" onclick="prevCard()">&#9664; Prev</button>
+    <span class="flashcard-counter" id="fc-counter">1 / 20</span>
+    <button class="btn-next" onclick="nextCard()">Next &#9654;</button>
+  </div>
+  <div class="progress-dots" id="fc-dots"></div>
+  <div style="text-align:center;margin-top:12px">
+    <button class="shuffle-btn" onclick="shuffleCards()">Shuffle Cards</button>
+  </div>
+</div>
+
+<!-- QUIZ TAB -->
+<div id="quiz" class="section">
+  <div class="score-bar">
+    <div>
+      <div class="label">Score</div>
+      <div class="score" id="quiz-score">0 / 0</div>
+    </div>
+    <div>
+      <div class="label">Question</div>
+      <div class="score" id="quiz-qnum">1</div>
+    </div>
+    <button class="shuffle-btn" onclick="resetQuiz()">New Quiz</button>
+  </div>
+
+  <div class="topic-filter" id="topic-filter"></div>
+
+  <div class="card" id="quiz-card">
+    <div class="quiz-header">
+      <span class="marks-badge" id="quiz-marks"></span>
+    </div>
+    <div class="question-text" id="quiz-question"></div>
+    <input class="answer-input" id="quiz-answer" placeholder="Type your answer..." autocomplete="off">
+    <button class="quiz-btn btn-check" id="btn-check" onclick="checkAnswer()">Check Answer</button>
+    <button class="quiz-btn btn-show" id="btn-show" onclick="showSolution()" style="display:none">Show Full Solution</button>
+    <div class="result-banner" id="quiz-result"></div>
+    <div class="solution-box" id="quiz-solution"></div>
+    <button class="quiz-btn btn-next-q" id="btn-next-q" onclick="nextQuestion()" style="display:none">Next Question &#9654;</button>
+  </div>
+
+  <div class="progress-dots" id="quiz-dots"></div>
+</div>
+
+<!-- FORMULAS TAB -->
+<div id="formulas" class="section">
+
+  <div class="card formula-section">
+    <h3>Trig Antiderivatives</h3>
+    <div class="formula-row">
+      <span class="formula-label">Integral of cos x</span>
+      <span class="formula-math" id="f1"></span>
+    </div>
+    <div class="formula-row">
+      <span class="formula-label">Integral of sin x</span>
+      <span class="formula-math" id="f2"></span>
+    </div>
+    <div class="formula-row">
+      <span class="formula-label">Integral of cos(ax+b)</span>
+      <span class="formula-math" id="f3"></span>
+    </div>
+    <div class="formula-row">
+      <span class="formula-label">Integral of sin(ax+b)</span>
+      <span class="formula-math" id="f4"></span>
+    </div>
+    <div class="tip-box">
+      <strong>IB Tip:</strong> For composite trig integrals, always use u-substitution. Set u = the inner function, find du, and substitute. Don't forget to convert back to x!
+    </div>
+  </div>
+
+  <div class="card formula-section">
+    <h3>Power Rule & Basic Antiderivatives</h3>
+    <div class="formula-row">
+      <span class="formula-label">Power rule</span>
+      <span class="formula-math" id="f5"></span>
+    </div>
+    <div class="formula-row">
+      <span class="formula-label">Integral of e^x</span>
+      <span class="formula-math" id="f6"></span>
+    </div>
+    <div class="formula-row">
+      <span class="formula-label">Integral of 1/x</span>
+      <span class="formula-math" id="f7"></span>
+    </div>
+    <div class="formula-row">
+      <span class="formula-label">Integral of e^(ax+b)</span>
+      <span class="formula-math" id="f8"></span>
+    </div>
+    <div class="formula-row">
+      <span class="formula-label">Integral of 1/(ax+b)</span>
+      <span class="formula-math" id="f9"></span>
+    </div>
+  </div>
+
+  <div class="card formula-section">
+    <h3>Fundamental Theorem of Calculus</h3>
+    <div class="formula-row">
+      <span class="formula-label">FTC</span>
+      <span class="formula-math" id="f10"></span>
+    </div>
+    <div class="tip-box">
+      <strong>Method:</strong> Find F(x), then compute F(b) - F(a). No +C needed for definite integrals!
+    </div>
+  </div>
+
+  <div class="card formula-section">
+    <h3>Properties of Definite Integrals</h3>
+    <div class="formula-row">
+      <span class="formula-label">Constant multiple</span>
+      <span class="formula-math" id="f11"></span>
+    </div>
+    <div class="formula-row">
+      <span class="formula-label">Sum / difference</span>
+      <span class="formula-math" id="f12"></span>
+    </div>
+    <div class="formula-row">
+      <span class="formula-label">Equal bounds</span>
+      <span class="formula-math" id="f13"></span>
+    </div>
+    <div class="formula-row">
+      <span class="formula-label">Reverse bounds</span>
+      <span class="formula-math" id="f14"></span>
+    </div>
+    <div class="formula-row">
+      <span class="formula-label">Split interval</span>
+      <span class="formula-math" id="f15"></span>
+    </div>
+  </div>
+
+  <div class="card formula-section">
+    <h3>Area Formulas</h3>
+    <div class="formula-row">
+      <span class="formula-label">Area under curve</span>
+      <span class="formula-math" id="f16"></span>
+    </div>
+    <div class="formula-row">
+      <span class="formula-label">Area between curves</span>
+      <span class="formula-math" id="f17"></span>
+    </div>
+    <div class="tip-box">
+      <strong>IB Method for area between curves:</strong><br>
+      1. Find intersection points (solve f(x) = g(x)) — these are your bounds<br>
+      2. Determine which is "top" vs "bottom" by testing a point<br>
+      3. Integrate (top - bottom) dx<br>
+      4. If curves cross, split into separate integrals!
+    </div>
+  </div>
+
+  <div class="card formula-section">
+    <h3>U-Substitution Checklist</h3>
+    <div class="tip-box">
+      <strong>Steps:</strong><br>
+      1. Choose u (usually the "inner" function)<br>
+      2. Find du/dx, then express dx in terms of du<br>
+      3. Substitute everything — no x should remain<br>
+      4. Integrate in terms of u<br>
+      5. Substitute back to x<br>
+      6. Don't forget +C for indefinite integrals!
+    </div>
+  </div>
+</div>
+
+<script>
+// ==================== FLASHCARD DATA ====================
+const flashcards = [
+  { topic: "Trig Integrals", q: "What is the antiderivative of cos(x)?", a: "\\int \\cos x\\,dx = \\sin x + C", note: "Since d/dx[sin x] = cos x" },
+  { topic: "Trig Integrals", q: "What is the antiderivative of sin(x)?", a: "\\int \\sin x\\,dx = -\\cos x + C", note: "Since d/dx[-cos x] = sin x" },
+  { topic: "Trig Integrals", q: "How do you integrate sin(3x - 5)?", a: "\\int \\sin(3x-5)\\,dx = -\\tfrac{1}{3}\\cos(3x-5) + C", note: "Use u-sub: u = 3x-5, du = 3dx, so dx = du/3" },
+  { topic: "Trig Integrals", q: "How do you integrate cos(4x)?", a: "\\int \\cos(4x)\\,dx = \\tfrac{1}{4}\\sin(4x) + C", note: "Divide by the coefficient of x inside the trig function" },
+  { topic: "Trig Integrals", q: "How do you integrate e^(sin x) cos x?", a: "\\int e^{\\sin x}\\cos x\\,dx = e^{\\sin x} + C", note: "u = sin x, du = cos x dx → ∫eᵘ du = eᵘ + C" },
+  { topic: "Area Under Curve", q: "What is a Riemann Sum?", a: "\\sum_{i=1}^{n} f(x_i)\\,\\Delta x", note: "Approximation of area using rectangles. As n→∞ and Δx→0, this becomes the definite integral." },
+  { topic: "Area Under Curve", q: "What shape gives area under f(x) = 2x from 0 to 4?", a: "\\text{Triangle: } A = \\tfrac{1}{2}(4)(8) = 16", note: "f(x) = 2x is linear, so the region is a triangle with base 4 and height f(4)=8" },
+  { topic: "Area Under Curve", q: "When can you use geometry instead of integration?", a: "\\text{Lines, semicircles, constant functions}", note: "If the region forms a triangle, rectangle, trapezoid, or semicircle, use the geometric formula" },
+  { topic: "FTC", q: "State the Fundamental Theorem of Calculus", a: "\\int_a^b f(x)\\,dx = F(b) - F(a)", note: "Where F is any antiderivative of f. No +C needed!" },
+  { topic: "FTC", q: "Evaluate: ∫₋₁³ (x + 4) dx", a: "\\left[\\frac{x^2}{2}+4x\\right]_{-1}^{3} = 16.5-(-3.5) = 20", note: "F(3) = 9/2 + 12 = 16.5, F(-1) = 1/2 - 4 = -3.5" },
+  { topic: "FTC", q: "Evaluate: ∫₀¹ 3x² dx", a: "\\left[x^3\\right]_0^1 = 1 - 0 = 1", note: "Antiderivative of 3x² is x³" },
+  { topic: "FTC", q: "How do you find f(x) from f'(x) with initial condition?", a: "f(x) = \\int f'(x)\\,dx + C, \\text{ solve for C}", note: "Integrate f'(x) to get f(x) + C, then plug in the given point to find C" },
+  { topic: "Properties", q: "What is ∫ₐᵃ f(x) dx?", a: "\\int_a^a f(x)\\,dx = 0", note: "Integrating over an interval of zero width gives zero" },
+  { topic: "Properties", q: "What happens when you reverse the bounds?", a: "\\int_a^b f(x)\\,dx = -\\int_b^a f(x)\\,dx", note: "Reversing bounds flips the sign" },
+  { topic: "Properties", q: "How do you split an integral at c?", a: "\\int_a^b f(x)\\,dx = \\int_a^c f(x)\\,dx + \\int_c^b f(x)\\,dx", note: "Where a < c < b. Useful for combining known integral values." },
+  { topic: "Properties", q: "Can you factor constants out of integrals?", a: "\\int_a^b k\\cdot f(x)\\,dx = k\\int_a^b f(x)\\,dx", note: "Constants come out. Also: integral of sum = sum of integrals." },
+  { topic: "Area Between Curves", q: "Formula for area between two curves?", a: "A = \\int_a^b [f(x) - g(x)]\\,dx", note: "Where f(x) ≥ g(x) on [a, b]. f is 'top', g is 'bottom'." },
+  { topic: "Area Between Curves", q: "How do you find the bounds for area between curves?", a: "\\text{Solve } f(x) = g(x)", note: "Set the two functions equal and solve. The x-values are your limits of integration." },
+  { topic: "Area Between Curves", q: "What if the 'top' and 'bottom' curves switch?", a: "\\text{Split into separate integrals}", note: "Find where they cross, then integrate each section separately with the correct top-bottom order." },
+  { topic: "Area Between Curves", q: "Area between y = 9 - x² and the x-axis?", a: "\\int_{-3}^{3}(9-x^2)\\,dx = \\left[9x - \\tfrac{x^3}{3}\\right]_{-3}^{3} = 36", note: "Bounds: set 9-x²=0 → x = ±3. Then evaluate the definite integral." },
+];
+
+// ==================== QUIZ DATA ====================
+const quizQuestions = [
+  {
+    topic: "Trig Integrals", marks: 3,
+    question: "Find \\(\\displaystyle\\int (2\\sin x + \\cos x)\\,dx\\).",
+    acceptedAnswers: ["-2cosx+sinx+c", "-2cos(x)+sin(x)+c", "-2cosx+sinx+C", "sinx-2cosx+c", "sin(x)-2cos(x)+c", "sinx-2cosx+C"],
+    solution: [
+      "Integrate term by term:",
+      "\\(\\int 2\\sin x\\,dx = -2\\cos x\\)",
+      "\\(\\int \\cos x\\,dx = \\sin x\\)",
+      "Combine and add constant:"
+    ],
+    finalAnswer: "\\(-2\\cos x + \\sin x + C\\)"
+  },
+  {
+    topic: "Trig Integrals", marks: 4,
+    question: "Use u-substitution to find \\(\\displaystyle\\int 6\\sin(5x)\\,dx\\).",
+    acceptedAnswers: ["-6/5cos(5x)+c", "-6/5cos5x+c", "-(6/5)cos(5x)+c", "-6/5cos(5x)+C"],
+    solution: [
+      "Let \\(u = 5x\\), so \\(du = 5\\,dx\\) → \\(dx = \\frac{du}{5}\\)",
+      "\\(\\int 6\\sin(u)\\cdot\\frac{du}{5} = \\frac{6}{5}\\int \\sin u\\,du\\)",
+      "\\(= \\frac{6}{5}(-\\cos u) + C\\)",
+      "Substitute back:"
+    ],
+    finalAnswer: "\\(-\\dfrac{6}{5}\\cos(5x) + C\\)"
+  },
+  {
+    topic: "Trig Integrals", marks: 5,
+    question: "Find \\(\\displaystyle\\int 15x^4\\sin(3x^5)\\,dx\\).",
+    acceptedAnswers: ["-cos(3x^5)+c", "-cos(3x^5)+C", "-cos(3x5)+c"],
+    solution: [
+      "Let \\(u = 3x^5\\), so \\(du = 15x^4\\,dx\\)",
+      "The integral becomes \\(\\int \\sin u\\,du\\)",
+      "\\(= -\\cos u + C\\)",
+      "Substitute back:"
+    ],
+    finalAnswer: "\\(-\\cos(3x^5) + C\\)"
+  },
+  {
+    topic: "FTC", marks: 3,
+    question: "Evaluate \\(\\displaystyle\\int_{-1}^{3} (x + 4)\\,dx\\).",
+    acceptedAnswers: ["20"],
+    solution: [
+      "Antiderivative: \\(F(x) = \\frac{x^2}{2} + 4x\\)",
+      "\\(F(3) = \\frac{9}{2} + 12 = \\frac{33}{2}\\)",
+      "\\(F(-1) = \\frac{1}{2} - 4 = -\\frac{7}{2}\\)",
+      "\\(F(3) - F(-1) = \\frac{33}{2} - (-\\frac{7}{2}) = \\frac{40}{2}\\)"
+    ],
+    finalAnswer: "\\(20\\)"
+  },
+  {
+    topic: "FTC", marks: 4,
+    question: "Evaluate \\(\\displaystyle\\int_{-1}^{2} (2x - x^2)\\,dx\\).",
+    acceptedAnswers: ["0"],
+    solution: [
+      "Antiderivative: \\(F(x) = x^2 - \\frac{x^3}{3}\\)",
+      "\\(F(2) = 4 - \\frac{8}{3} = \\frac{4}{3}\\)",
+      "\\(F(-1) = 1 - \\frac{-1}{3} = 1 + \\frac{1}{3} = \\frac{4}{3}\\)",
+      "\\(F(2) - F(-1) = \\frac{4}{3} - \\frac{4}{3}\\)"
+    ],
+    finalAnswer: "\\(0\\)"
+  },
+  {
+    topic: "FTC", marks: 4,
+    question: "Evaluate \\(\\displaystyle\\int_0^3 (x-2)\\,dx\\).",
+    acceptedAnswers: ["-3/2", "-1.5"],
+    solution: [
+      "Antiderivative: \\(F(x) = \\frac{x^2}{2} - 2x\\)",
+      "\\(F(3) = \\frac{9}{2} - 6 = -\\frac{3}{2}\\)",
+      "\\(F(0) = 0\\)",
+      "\\(F(3) - F(0) = -\\frac{3}{2} - 0\\)"
+    ],
+    finalAnswer: "\\(-\\dfrac{3}{2}\\)"
+  },
+  {
+    topic: "FTC", marks: 5,
+    question: "Evaluate \\(\\displaystyle\\int_1^{3} (3x^2 + 5x - 4)\\,dx\\).",
+    acceptedAnswers: ["32"],
+    solution: [
+      "Antiderivative: \\(F(x) = x^3 + \\frac{5x^2}{2} - 4x\\)",
+      "\\(F(3) = 27 + \\frac{45}{2} - 12 = 15 + 22.5 = 37.5\\)",
+      "\\(F(1) = 1 + \\frac{5}{2} - 4 = -0.5\\)",
+      "\\(F(3) - F(1) = 37.5 - 5.5\\)"
+    ],
+    finalAnswer: "\\(32\\)"
+  },
+  {
+    topic: "Properties", marks: 3,
+    question: "Given \\(\\int_0^3 f(x)\\,dx = 5\\) and \\(\\int_0^3 g(x)\\,dx = -6\\), find \\(\\int_0^3 [2f(x) + g(x)]\\,dx\\).",
+    acceptedAnswers: ["4"],
+    solution: [
+      "Use linearity of integrals:",
+      "\\(\\int_0^3 [2f(x) + g(x)]\\,dx = 2\\int_0^3 f(x)\\,dx + \\int_0^3 g(x)\\,dx\\)",
+      "\\(= 2(5) + (-6)\\)",
+      "\\(= 10 - 6\\)"
+    ],
+    finalAnswer: "\\(4\\)"
+  },
+  {
+    topic: "Properties", marks: 3,
+    question: "Given \\(\\int_0^3 f(x)\\,dx = 5\\) and \\(\\int_0^4 f(x)\\,dx = 2\\), find \\(\\int_3^4 f(x)\\,dx\\).",
+    acceptedAnswers: ["-3"],
+    solution: [
+      "Use the split interval property:",
+      "\\(\\int_0^4 f(x)\\,dx = \\int_0^3 f(x)\\,dx + \\int_3^4 f(x)\\,dx\\)",
+      "\\(2 = 5 + \\int_3^4 f(x)\\,dx\\)",
+      "Solve:"
+    ],
+    finalAnswer: "\\(-3\\)"
+  },
+  {
+    topic: "Properties", marks: 4,
+    question: "Given \\(\\int_1^4 f(x)\\,dx = 10\\) and \\(\\int_1^3 f(x)\\,dx = 6\\), find \\(\\int_1^4 2f(x)\\,dx\\).",
+    acceptedAnswers: ["20"],
+    solution: [
+      "Use the constant multiple property:",
+      "\\(\\int_1^4 2f(x)\\,dx = 2\\int_1^4 f(x)\\,dx\\)",
+      "\\(= 2(10)\\)"
+    ],
+    finalAnswer: "\\(20\\)"
+  },
+  {
+    topic: "Properties", marks: 4,
+    question: "Given \\(\\int_1^4 f(x)\\,dx = 10\\) and \\(\\int_1^3 f(x)\\,dx = 6\\), find \\(\\int_3^4 f(x)\\,dx\\).",
+    acceptedAnswers: ["4"],
+    solution: [
+      "Use the split interval property:",
+      "\\(\\int_1^4 f(x)\\,dx = \\int_1^3 f(x)\\,dx + \\int_3^4 f(x)\\,dx\\)",
+      "\\(10 = 6 + \\int_3^4 f(x)\\,dx\\)"
+    ],
+    finalAnswer: "\\(4\\)"
+  },
+  {
+    topic: "Properties", marks: 4,
+    question: "Given \\(\\int_1^4 f(x)\\,dx = 10\\) and \\(\\int_1^3 f(x)\\,dx = 6\\), find \\(\\int_1^4 (f(x) + 4)\\,dx\\).",
+    acceptedAnswers: ["22"],
+    solution: [
+      "Split into two integrals:",
+      "\\(\\int_1^4 f(x)\\,dx + \\int_1^4 4\\,dx\\)",
+      "\\(= 10 + 4(4-1)\\)",
+      "\\(= 10 + 12\\)"
+    ],
+    finalAnswer: "\\(22\\)"
+  },
+  {
+    topic: "Properties", marks: 3,
+    question: "If \\(\\int_2^4 f(x)\\,dx = 7\\), what is \\(\\int_4^2 f(x)\\,dx\\)?",
+    acceptedAnswers: ["-7"],
+    solution: [
+      "Use the reverse bounds property:",
+      "\\(\\int_4^2 f(x)\\,dx = -\\int_2^4 f(x)\\,dx\\)"
+    ],
+    finalAnswer: "\\(-7\\)"
+  },
+  {
+    topic: "Area Between Curves", marks: 6,
+    question: "Find the area between \\(y = 9 - x^2\\) and the x-axis.",
+    acceptedAnswers: ["36"],
+    solution: [
+      "Find bounds: \\(9 - x^2 = 0 \\Rightarrow x = \\pm 3\\)",
+      "The parabola is above the x-axis on [-3, 3]:",
+      "\\(A = \\int_{-3}^{3}(9-x^2)\\,dx = \\left[9x - \\frac{x^3}{3}\\right]_{-3}^{3}\\)",
+      "\\(= (27 - 9) - (-27 + 9) = 18-(-18)\\)"
+    ],
+    finalAnswer: "\\(36\\)"
+  },
+  {
+    topic: "Area Between Curves", marks: 7,
+    question: "Find the area bounded by \\(y = 4 - x^2\\) and \\(y = x + 2\\).",
+    acceptedAnswers: ["9/2", "4.5"],
+    solution: [
+      "Find intersections: \\(4 - x^2 = x + 2\\)",
+      "\\(x^2 + x - 2 = 0 \\Rightarrow (x+2)(x-1) = 0\\)",
+      "\\(x = -2,\\; x = 1\\)",
+      "Top is \\(4-x^2\\), bottom is \\(x+2\\):",
+      "\\(A = \\int_{-2}^{1}(4-x^2 - x - 2)\\,dx = \\int_{-2}^{1}(-x^2 - x + 2)\\,dx\\)",
+      "\\(= \\left[-\\frac{x^3}{3} - \\frac{x^2}{2} + 2x\\right]_{-2}^{1}\\)",
+      "\\(= (-\\frac{1}{3}-\\frac{1}{2}+2) - (\\frac{8}{3}-2-4) = \\frac{7}{6}-(-\\frac{10}{3})\\)"
+    ],
+    finalAnswer: "\\(\\dfrac{9}{2}\\)"
+  },
+  {
+    topic: "FTC", marks: 5,
+    question: "Given \\(f'(x) = 4x^3 + 2\\) and \\(f(2) = 24\\), find \\(f(x)\\).",
+    acceptedAnswers: ["x^4+2x+4", "x4+2x+4"],
+    solution: [
+      "Integrate: \\(f(x) = \\int(4x^3+2)\\,dx = x^4 + 2x + C\\)",
+      "Use initial condition: \\(f(2) = 16 + 4 + C = 24\\)",
+      "\\(C = 4\\)"
+    ],
+    finalAnswer: "\\(f(x) = x^4 + 2x + 4\\)"
+  },
+  {
+    topic: "Area Under Curve", marks: 3,
+    question: "Find the area of the region enclosed by the line from (0, 6) to (5, 0), the x-axis, and the y-axis using geometry.",
+    acceptedAnswers: ["15"],
+    solution: [
+      "The region is a right triangle:",
+      "Base = 5, Height = 6",
+      "\\(A = \\frac{1}{2} \\cdot 5 \\cdot 6\\)"
+    ],
+    finalAnswer: "\\(15\\)"
+  },
+  {
+    topic: "Area Under Curve", marks: 3,
+    question: "Find the area enclosed by a semicircle of radius 3 above the x-axis.",
+    acceptedAnswers: ["4.5pi", "4.5π", "9pi/2", "9π/2", "(9/2)pi", "(9/2)π"],
+    solution: [
+      "Semicircle area = half of a full circle:",
+      "\\(A = \\frac{1}{2}\\pi r^2 = \\frac{1}{2}\\pi(3)^2\\)"
+    ],
+    finalAnswer: "\\(\\dfrac{9\\pi}{2} = 4.5\\pi\\)"
+  },
+  {
+    topic: "Trig Integrals", marks: 5,
+    question: "Find \\(\\displaystyle\\int \\sin x\\cos^4(x)\\,dx\\).",
+    acceptedAnswers: ["-cos^5(x)/5+c", "-(1/5)cos^5(x)+c", "-cos^5x/5+c", "-1/5cos^5(x)+c", "-cos^5(x)/5+C"],
+    solution: [
+      "Let \\(u = \\cos x\\), so \\(du = -\\sin x\\,dx\\)",
+      "\\(\\int \\sin x \\cdot u^4 \\cdot \\frac{du}{-\\sin x} = -\\int u^4\\,du\\)",
+      "\\(= -\\frac{u^5}{5} + C\\)",
+      "Substitute back:"
+    ],
+    finalAnswer: "\\(-\\dfrac{\\cos^5(x)}{5} + C\\)"
+  },
+  {
+    topic: "FTC", marks: 4,
+    question: "Evaluate \\(\\displaystyle\\int_2^6 \\frac{1}{t}\\,dt\\). Leave answer in exact form.",
+    acceptedAnswers: ["ln3", "ln(3)"],
+    solution: [
+      "Antiderivative: \\(F(t) = \\ln|t|\\)",
+      "\\(F(6) - F(2) = \\ln 6 - \\ln 2\\)",
+      "\\(= \\ln\\frac{6}{2}\\)"
+    ],
+    finalAnswer: "\\(\\ln 3\\)"
+  },
+];
+
+// ==================== STATE ====================
+let fcIndex = 0;
+let fcFlipped = false;
+let currentCards = [...flashcards];
+
+let quizIndex = 0;
+let quizScore = 0;
+let quizTotal = 0;
+let quizResults = [];
+let currentQuiz = [];
+let activeTopics = new Set(["Trig Integrals", "FTC", "Properties", "Area Under Curve", "Area Between Curves"]);
+
+// ==================== TABS ====================
+function switchTab(tab) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById(tab).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// ==================== FLASHCARDS ====================
+function renderFlashcard() {
+  const card = currentCards[fcIndex];
+  document.getElementById('fc-topic').textContent = card.topic;
+  document.getElementById('fc-question').textContent = card.q;
+
+  const back = document.getElementById('fc-back');
+  back.innerHTML = '';
+  const mathDiv = document.createElement('div');
+  mathDiv.className = 'math-display';
+  katex.render(card.a, mathDiv, { displayMode: true, throwOnError: false });
+  back.appendChild(mathDiv);
+  if (card.note) {
+    const p = document.createElement('p');
+    p.textContent = card.note;
+    back.appendChild(p);
+  }
+
+  document.getElementById('fc-counter').textContent = `${fcIndex + 1} / ${currentCards.length}`;
+  document.getElementById('flashcard').classList.remove('flipped');
+  fcFlipped = false;
+  renderFcDots();
+}
+
+function flipCard() {
+  fcFlipped = !fcFlipped;
+  document.getElementById('flashcard').classList.toggle('flipped');
+}
+
+function nextCard() {
+  fcIndex = (fcIndex + 1) % currentCards.length;
+  renderFlashcard();
+}
+
+function prevCard() {
+  fcIndex = (fcIndex - 1 + currentCards.length) % currentCards.length;
+  renderFlashcard();
+}
+
+function shuffleCards() {
+  for (let i = currentCards.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [currentCards[i], currentCards[j]] = [currentCards[j], currentCards[i]];
+  }
+  fcIndex = 0;
+  renderFlashcard();
+}
+
+function renderFcDots() {
+  const container = document.getElementById('fc-dots');
+  container.innerHTML = '';
+  currentCards.forEach((_, i) => {
+    const dot = document.createElement('div');
+    dot.className = 'progress-dot' + (i === fcIndex ? ' current' : '');
+    container.appendChild(dot);
+  });
+}
+
+// ==================== QUIZ ====================
+function initQuiz() {
+  currentQuiz = quizQuestions.filter(q => activeTopics.has(q.topic));
+  for (let i = currentQuiz.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [currentQuiz[i], currentQuiz[j]] = [currentQuiz[j], currentQuiz[i]];
+  }
+  quizIndex = 0;
+  quizScore = 0;
+  quizTotal = 0;
+  quizResults = [];
+  renderQuizQuestion();
+  renderTopicFilter();
+}
+
+function renderTopicFilter() {
+  const container = document.getElementById('topic-filter');
+  container.innerHTML = '';
+  const topics = ["Trig Integrals", "FTC", "Properties", "Area Under Curve", "Area Between Curves"];
+  topics.forEach(t => {
+    const btn = document.createElement('button');
+    btn.textContent = t;
+    btn.className = activeTopics.has(t) ? 'active' : '';
+    btn.onclick = () => {
+      if (activeTopics.has(t)) {
+        if (activeTopics.size > 1) activeTopics.delete(t);
+      } else {
+        activeTopics.add(t);
+      }
+      initQuiz();
+    };
+    container.appendChild(btn);
+  });
+}
+
+function renderQuizQuestion() {
+  if (quizIndex >= currentQuiz.length) {
+    document.getElementById('quiz-card').innerHTML = `
+      <div class="text-center">
+        <h2 style="margin-bottom:12px">Quiz Complete!</h2>
+        <p style="font-size:32px;font-weight:800;color:var(--primary)">${quizScore} / ${quizTotal}</p>
+        <p style="color:var(--text-light);margin-top:8px">${Math.round(quizScore/Math.max(quizTotal,1)*100)}% correct</p>
+        <button class="quiz-btn btn-check mt-16" onclick="resetQuiz()">Try Again</button>
+      </div>`;
+    return;
+  }
+
+  const q = currentQuiz[quizIndex];
+  document.getElementById('quiz-marks').textContent = `${q.marks} marks`;
+  document.getElementById('quiz-question').innerHTML = q.question;
+  document.getElementById('quiz-answer').value = '';
+  document.getElementById('quiz-answer').style.display = 'block';
+  document.getElementById('btn-check').style.display = 'block';
+  document.getElementById('btn-show').style.display = 'none';
+  document.getElementById('btn-next-q').style.display = 'none';
+  document.getElementById('quiz-result').className = 'result-banner';
+  document.getElementById('quiz-solution').className = 'solution-box';
+  document.getElementById('quiz-score').textContent = `${quizScore} / ${quizTotal}`;
+  document.getElementById('quiz-qnum').textContent = `${quizIndex + 1} / ${currentQuiz.length}`;
+
+  // Render KaTeX in question
+  renderMathInElement(document.getElementById('quiz-question'));
+  renderQuizDots();
+}
+
+function checkAnswer() {
+  const q = currentQuiz[quizIndex];
+  const userAnswer = document.getElementById('quiz-answer').value.trim().replace(/\s+/g, '').toLowerCase();
+  const isCorrect = q.acceptedAnswers.some(a => userAnswer === a.toLowerCase().replace(/\s+/g, ''));
+
+  quizTotal += q.marks;
+  const resultEl = document.getElementById('quiz-result');
+
+  if (isCorrect) {
+    quizScore += q.marks;
+    resultEl.className = 'result-banner visible correct';
+    resultEl.textContent = `Correct! +${q.marks} marks`;
+    quizResults.push('correct');
+  } else {
+    resultEl.className = 'result-banner visible incorrect';
+    resultEl.textContent = 'Not quite — see the solution below';
+    quizResults.push('incorrect');
+  }
+
+  document.getElementById('btn-check').style.display = 'none';
+  document.getElementById('btn-show').style.display = 'block';
+  document.getElementById('btn-next-q').style.display = 'block';
+  document.getElementById('quiz-score').textContent = `${quizScore} / ${quizTotal}`;
+
+  showSolution();
+  renderQuizDots();
+}
+
+function showSolution() {
+  const q = currentQuiz[quizIndex];
+  const solBox = document.getElementById('quiz-solution');
+  solBox.className = 'solution-box visible';
+
+  let html = '<h4>Solution</h4>';
+  q.solution.forEach(step => {
+    html += `<div class="step">${step}</div>`;
+  });
+  html += `<div class="final-answer">${q.finalAnswer}</div>`;
+  solBox.innerHTML = html;
+
+  document.getElementById('btn-show').style.display = 'none';
+  renderMathInElement(solBox);
+}
+
+function nextQuestion() {
+  quizIndex++;
+  renderQuizQuestion();
+}
+
+function resetQuiz() {
+  initQuiz();
+}
+
+function renderQuizDots() {
+  const container = document.getElementById('quiz-dots');
+  container.innerHTML = '';
+  currentQuiz.forEach((_, i) => {
+    const dot = document.createElement('div');
+    let cls = 'progress-dot';
+    if (i === quizIndex) cls += ' current';
+    else if (quizResults[i] === 'correct') cls += ' correct';
+    else if (quizResults[i] === 'incorrect') cls += ' incorrect';
+    dot.className = cls;
+    container.appendChild(dot);
+  });
+}
+
+// ==================== FORMULA RENDERING ====================
+function renderFormulas() {
+  const formulas = {
+    f1: "\\int \\cos x\\,dx = \\sin x + C",
+    f2: "\\int \\sin x\\,dx = -\\cos x + C",
+    f3: "\\frac{1}{a}\\sin(ax+b) + C",
+    f4: "-\\frac{1}{a}\\cos(ax+b) + C",
+    f5: "\\int x^n\\,dx = \\frac{x^{n+1}}{n+1} + C,\\; n \\neq -1",
+    f6: "\\int e^x\\,dx = e^x + C",
+    f7: "\\int \\frac{1}{x}\\,dx = \\ln|x| + C",
+    f8: "\\frac{1}{a}e^{ax+b} + C",
+    f9: "\\frac{1}{a}\\ln|ax+b| + C",
+    f10: "\\int_a^b f(x)\\,dx = F(b) - F(a)",
+    f11: "\\int_a^b kf(x)\\,dx = k\\int_a^b f(x)\\,dx",
+    f12: "\\int_a^b [f \\pm g]\\,dx = \\int_a^b f\\,dx \\pm \\int_a^b g\\,dx",
+    f13: "\\int_a^a f(x)\\,dx = 0",
+    f14: "\\int_a^b f(x)\\,dx = -\\int_b^a f(x)\\,dx",
+    f15: "\\int_a^b f\\,dx = \\int_a^c f\\,dx + \\int_c^b f\\,dx",
+    f16: "A = \\int_a^b f(x)\\,dx",
+    f17: "A = \\int_a^b [f(x) - g(x)]\\,dx",
+  };
+
+  Object.entries(formulas).forEach(([id, tex]) => {
+    const el = document.getElementById(id);
+    if (el) katex.render(tex, el, { throwOnError: false });
+  });
+}
+
+// ==================== KATEX HELPER ====================
+function renderMathInElement(el) {
+  const html = el.innerHTML;
+  el.innerHTML = html.replace(/\\\((.*?)\\\)/g, (match, tex) => {
+    const span = document.createElement('span');
+    katex.render(tex, span, { throwOnError: false });
+    return span.outerHTML;
+  });
+  el.innerHTML = el.innerHTML.replace(/\\\[(.*?)\\\]/g, (match, tex) => {
+    const span = document.createElement('span');
+    katex.render(tex, span, { displayMode: true, throwOnError: false });
+    return span.outerHTML;
+  });
+}
+
+// ==================== INIT ====================
+document.addEventListener('DOMContentLoaded', () => {
+  renderFlashcard();
+  initQuiz();
+  renderFormulas();
+});
+
+// Swipe support for flashcards
+let touchStartX = 0;
+document.getElementById('flashcards').addEventListener('touchstart', e => {
+  touchStartX = e.changedTouches[0].screenX;
+}, {passive: true});
+document.getElementById('flashcards').addEventListener('touchend', e => {
+  const diff = e.changedTouches[0].screenX - touchStartX;
+  if (Math.abs(diff) > 60) {
+    if (diff > 0) prevCard();
+    else nextCard();
+  }
+}, {passive: true});
+</script>
+</body>
+</html>
